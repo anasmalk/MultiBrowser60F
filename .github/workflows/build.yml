@@ -27,13 +27,13 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: إصلاح this.isDestroyed في MainActivity.kt
+      - name: إصلاح مراجع isDestroyed في MainActivity.kt
         run: |
           MAIN_KT=$(find extracted_project -name "MainActivity.kt" | head -n 1)
           if [ -n "$MAIN_KT" ]; then
             echo "تعديل الملف: $MAIN_KT"
-            sed -i 's/this\.isDestroyed/this@MainActivity.isDestroyed/g' "$MAIN_KT"
-            perl -i -pe 's/(?<!\.)(?<!\@MainActivity\.)\bisDestroyed\b/this\@MainActivity.isDestroyed/g' "$MAIN_KT"
+            perl -i -pe 's/\b[a-zA-Z0-9_]+\??\.isDestroyed\b/this\@MainActivity.isDestroyed/g' "$MAIN_KT"
+            perl -i -pe 's/(?<!\@MainActivity\.)\bisDestroyed\b/this\@MainActivity.isDestroyed/g' "$MAIN_KT"
           fi
 
       - name: بناء التطبيق APK
