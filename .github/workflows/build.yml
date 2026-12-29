@@ -27,12 +27,12 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: إصلاح مرجع isDestroyed في MainActivity.kt
+      - name: إصلاح السطر 319 فقط في MainActivity.kt
         run: |
           MAIN_KT=$(find extracted_project -name "MainActivity.kt" | head -n 1)
           if [ -n "$MAIN_KT" ]; then
-            echo "تعديل الملف: $MAIN_KT"
-            sed -i 's/\bisDestroyed\b/this@MainActivity.isDestroyed/g' "$MAIN_KT"
+            echo "تعديل السطر 319 في الملف: $MAIN_KT"
+            sed -i '319s/isDestroyed/this@MainActivity.isDestroyed/' "$MAIN_KT"
           fi
 
       - name: بناء التطبيق APK
