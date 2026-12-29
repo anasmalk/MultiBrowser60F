@@ -1,23 +1,25 @@
-name: Build Kotlin APK from ZIP
+name: Build APK from ZIP
 
 on:
+  push:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: تحميل الملفات من المستودع
+      - name: تحميل ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: البحث عن ملف ZIP وفك ضغطه
+      - name: فك ضغط ملف ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "لم يتم العثور على أي ملف ZIP!"
+            echo "خطأ: لم يتم العثور على ملف ZIP في المستودع!"
+            ls -la
             exit 1
           fi
-          echo "جاري فك ضغط: $ZIP_FILE"
+          echo "تم العثور على: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d extracted_project
 
       - name: إعداد Java 17
@@ -28,12 +30,23 @@ jobs:
 
       - name: تجهيز Gradle وبناء التطبيق
         run: |
-          # البحث عن مجلد المشروع الذي يحتوي على build.gradle
-          PROJECT_DIR=$(find extracted_project -name "build.gradle*" -exec dirname {} \; | sort | head -n 1)
-          echo "مسار المشروع: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          # البحث عن المجلد الرئيسي للمشروع الذي يحتوي على settings.gradle
+          ROOT_DIR=$(find extracted_project -name "settings.gradle*" -exec dirname {} \; | sort | head -n 1)
+          
+          # إذا لم يجد settings.gradle يبحث عن أول build.gradle
+          if [ -z "$ROOT_DIR" ]; then
+            ROOT_DIR=$(find extracted_project -name "build.gradle*" -exec dirname {} \; | sort | head -n 1)
+          fi
 
-          # إذا كان gradlew موجوداً نستخدمه، وإلا نستخدم gradle المثبت في السيرفر
+          if [ -z "$ROOT_DIR" ]; then
+            echo "خطأ: ملف ZIP لا يحتوي على ملفات Gradle!"
+            find extracted_project
+            exit 1
+          fi
+
+          echo "الدخول إلى مجلد المشروع: $ROOT_DIR"
+          cd "$ROOT_DIR"
+
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
             ./gradlew assembleDebug
@@ -41,8 +54,8 @@ jobs:
             gradle assembleDebug
           fi
 
-      - name: رفع ملف APK للتحميل
+      - name: رفع ملف APK
         uses: actions/upload-artifact@v4
         with:
-          name: My-Kotlin-App
+          name: MultiBrowser60F-APK
           path: "**/build/outputs/apk/debug/*.apk"
