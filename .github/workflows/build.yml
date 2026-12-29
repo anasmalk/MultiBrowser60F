@@ -27,6 +27,14 @@ jobs:
         with:
           gradle-version: '8.2'
 
+      - name: إصلاح مرجع isDestroyed في MainActivity.kt
+        run: |
+          MAIN_KT=$(find extracted_project -name "MainActivity.kt" | head -n 1)
+          if [ -n "$MAIN_KT" ]; then
+            echo "تعديل الملف: $MAIN_KT"
+            sed -i 's/\bisDestroyed\b/this@MainActivity.isDestroyed/g' "$MAIN_KT"
+          fi
+
       - name: بناء التطبيق APK
         run: |
           ROOT_DIR=$(find extracted_project -name "settings.gradle*" -exec dirname {} \; | sort | head -n 1)
@@ -37,7 +45,6 @@ jobs:
           echo "الدخول إلى مجلد المشروع: $ROOT_DIR"
           cd "$ROOT_DIR"
 
-          # استخدام gradle 8.2 الذي قمنا بتثبيته في الخطوة السابقة
           gradle assembleDebug
 
       - name: رفع ملف APK
