@@ -14,12 +14,6 @@ jobs:
       - name: فك ضغط ملف ZIP
         run: |
           ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "خطأ: لم يتم العثور على ملف ZIP في المستودع!"
-            ls -la
-            exit 1
-          fi
-          echo "تم العثور على: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d extracted_project
 
       - name: إعداد Java 17
@@ -28,31 +22,23 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: تجهيز Gradle وبناء التطبيق
+      - name: تثبيت Gradle 8.2 المتوافق
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
+      - name: بناء التطبيق APK
         run: |
-          # البحث عن المجلد الرئيسي للمشروع الذي يحتوي على settings.gradle
           ROOT_DIR=$(find extracted_project -name "settings.gradle*" -exec dirname {} \; | sort | head -n 1)
-          
-          # إذا لم يجد settings.gradle يبحث عن أول build.gradle
           if [ -z "$ROOT_DIR" ]; then
             ROOT_DIR=$(find extracted_project -name "build.gradle*" -exec dirname {} \; | sort | head -n 1)
-          fi
-
-          if [ -z "$ROOT_DIR" ]; then
-            echo "خطأ: ملف ZIP لا يحتوي على ملفات Gradle!"
-            find extracted_project
-            exit 1
           fi
 
           echo "الدخول إلى مجلد المشروع: $ROOT_DIR"
           cd "$ROOT_DIR"
 
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+          # استخدام gradle 8.2 الذي قمنا بتثبيته في الخطوة السابقة
+          gradle assembleDebug
 
       - name: رفع ملف APK
         uses: actions/upload-artifact@v4
