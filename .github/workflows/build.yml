@@ -2,54 +2,45 @@ name: Build APK from ZIP
 
 on:
   push:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: تحميل ملفات المستودع
+      - name: Télécharger les fichiers du dépôt
         uses: actions/checkout@v4
 
-      - name: فك ضغط ملف ZIP
+      - name: Extraire le fichier ZIP
         run: |
           ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+          echo "Fichier ZIP trouvé: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d extracted_project
 
-      - name: إعداد Java 17
+      - name: Configurer Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: تثبيت Gradle 8.2 المتوافق
+      - name: Installer Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
 
-      - name: إصلاح مراجع isDestroyed في MainActivity.kt
-        run: |
-          MAIN_KT=$(find extracted_project -name "MainActivity.kt" | head -n 1)
-          if [ -n "$MAIN_KT" ]; then
-            echo "تعديل الملف: $MAIN_KT"
-            perl -i -pe 's/\b[a-zA-Z0-9_]+\??\.isDestroyed\b/this\@MainActivity.isDestroyed/g' "$MAIN_KT"
-            perl -i -pe 's/(?<!\@MainActivity\.)\bisDestroyed\b/this\@MainActivity.isDestroyed/g' "$MAIN_KT"
-          fi
-
-      - name: بناء التطبيق APK
+      - name: Construire l'APK
         run: |
           ROOT_DIR=$(find extracted_project -name "settings.gradle*" -exec dirname {} \; | sort | head -n 1)
           if [ -z "$ROOT_DIR" ]; then
             ROOT_DIR=$(find extracted_project -name "build.gradle*" -exec dirname {} \; | sort | head -n 1)
           fi
-
-          echo "الدخول إلى مجلد المشروع: $ROOT_DIR"
+          echo "Dossier du projet: $ROOT_DIR"
           cd "$ROOT_DIR"
+          gradle assembleDebug --no-daemon
 
-          gradle assembleDebug
-
-      - name: رفع ملف APK
+      - name: Téléverser l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: MultiBrowser60F-APK
+          name: MultiBrowser50-APK
           path: "**/build/outputs/apk/debug/*.apk"
